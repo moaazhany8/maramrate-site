@@ -5,6 +5,8 @@ export type ReviewNotification = {
   score: number;
   traits: string[];
   note: string;
+  reviewerName?: string;
+  createdAt?: Date;
 };
 
 function escapeHtml(value: string): string {
@@ -28,10 +30,14 @@ export async function sendReviewNotification(review: ReviewNotification): Promis
 
   const traits = formatTraits(review.traits);
   const note = review.note || "بدون ملاحظة";
+  const reviewer = review.reviewerName || "مستخدم مسجل";
+  const submittedAt = review.createdAt ? review.createdAt.toLocaleString("ar-EG", { timeZone: "Africa/Cairo" }) : new Date().toLocaleString("ar-EG", { timeZone: "Africa/Cairo" });
   const subject = `تقييم جديد لمرام — ${review.score}/10 — ${review.date}`;
   const text = [
     "تم حفظ تقييم جديد لمرام.",
+    `من: ${reviewer}`,
     `التاريخ: ${review.date}`,
+    `وقت الإرسال: ${submittedAt}`,
     `التقييم: ${review.score}/10`,
     `الصفات: ${traits}`,
     `الملاحظة: ${note}`,
@@ -39,7 +45,9 @@ export async function sendReviewNotification(review: ReviewNotification): Promis
   const html = `
     <div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8">
       <h2>تم حفظ تقييم جديد لمرام</h2>
+      <p><strong>من:</strong> ${escapeHtml(reviewer)}</p>
       <p><strong>التاريخ:</strong> ${escapeHtml(review.date)}</p>
+      <p><strong>وقت الإرسال:</strong> ${escapeHtml(submittedAt)}</p>
       <p><strong>التقييم:</strong> ${review.score}/10</p>
       <p><strong>الصفات:</strong> ${escapeHtml(traits)}</p>
       <p><strong>الملاحظة:</strong> ${escapeHtml(note)}</p>
