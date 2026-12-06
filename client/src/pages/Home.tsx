@@ -158,7 +158,7 @@ export default function Home() {
 
   const todayReview = reviews[todayKey];
   const ownCommunityReview = communityMineQuery.data;
-  const canEdit = isSignedIn && communityMineQuery.isSuccess;
+  const canEdit = isOwner ? reviewsQuery.isSuccess && !importLocalMutation.isPending : isSignedIn && communityMineQuery.isSuccess;
 
   useEffect(() => {
     if (isOwner && reviewsQuery.isSuccess) {
