@@ -212,3 +212,14 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .hero { padding-inline: 17px; }.hero h1 { font-size: 44px; }.stars-row { gap: 0; }.star-button { width: 32px; }.score-caption { margin-inline-start: 5px; }
   .memory-heading { flex-direction: column; gap: 10px; }.week-stat { align-self: start; }
 }
+
+
+/* Community rating inbox (owner-only) */
+.community-inbox { margin-top: 28px; padding: 22px; border: 1px solid #e5dfd4; border-radius: 18px; background: rgba(255,255,255,.62); }
+.community-inbox h3 { margin: 0 0 16px; font-size: 19px; }
+.community-rating { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; padding: 15px 0; border-top: 1px solid #e9e4dc; }
+.community-rating > div { display: flex; flex-direction: column; gap: 3px; }
+.community-rating small { color: #8b8176; font-size: 11px; }
+.community-rating > b { align-self: center; white-space: nowrap; }
+.community-rating p, .community-rating blockquote { grid-column: 1 / -1; margin: 0; color: #70675e; font-size: 13px; line-height: 1.7; }
+.community-rating blockquote { padding-inline-start: 12px; border-inline-start: 2px solid #d7a7a1; }

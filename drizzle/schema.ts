@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, uniqueIndex, index } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -37,3 +37,23 @@ export const dailyReviews = mysqlTable("maram_daily_reviews", {
 
 export type DailyReview = typeof dailyReviews.$inferSelect;
 export type InsertDailyReview = typeof dailyReviews.$inferInsert;
+
+
+/** One rating per authenticated Manus account per local calendar date. */
+export const communityRatings = mysqlTable("maram_community_ratings", {
+  id: int("id").autoincrement().primaryKey(),
+  reviewerOpenId: varchar("reviewerOpenId", { length: 64 }).notNull(),
+  reviewerName: varchar("reviewerName", { length: 255 }).notNull(),
+  reviewDate: varchar("reviewDate", { length: 10 }).notNull(),
+  score: int("score").notNull(),
+  traits: text("traits").notNull(),
+  note: text("note").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  reviewerDateUnique: uniqueIndex("maram_rating_reviewer_date_uq").on(table.reviewerOpenId, table.reviewDate),
+  dateIndex: index("maram_rating_date_idx").on(table.reviewDate),
+}));
+
+export type CommunityRating = typeof communityRatings.$inferSelect;
+export type InsertCommunityRating = typeof communityRatings.$inferInsert;
