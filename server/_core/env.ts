@@ -3,6 +3,9 @@ export const ENV = {
   get appId() { return process.env.MANUS_PROJECT_ID ?? ""; },
   get cookieSecret() { return process.env.MANUS_JWT_SECRET ?? ""; },
   get databaseUrl() { return process.env.DATABASE_URL ?? ""; },
+  get resendApiKey() { return process.env.RESEND_API_KEY ?? ""; },
+  get emailFrom() { return process.env.EMAIL_FROM ?? "onboarding@resend.dev"; },
+  get notificationEmail() { return process.env.NOTIFICATION_EMAIL ?? "maramesmaeil353@gmail.com"; },
   get oAuthServerUrl() { return process.env.MANUS_OAUTH_API_URL ?? ""; },
   // Preserve the legacy hint when supplied; otherwise roles remain application data.
   get ownerOpenId() { return process.env.OWNER_OPEN_ID ?? ""; },

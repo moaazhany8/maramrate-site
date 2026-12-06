@@ -4,6 +4,7 @@ import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { dailyReviews } from "../drizzle/schema";
 import { getDb } from "./db";
+import { sendReviewNotification } from "./email";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { isProjectOwner, ownerProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -69,6 +70,8 @@ const reviewsRouter = router({
         updatedAt: new Date(),
       },
     });
+
+    await sendReviewNotification(input);
 
     return { success: true as const, date: input.date };
   }),

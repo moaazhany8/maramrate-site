@@ -11,4 +11,6 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 
 `server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
+Review notifications use Resend through the server-only `RESEND_API_KEY`, `EMAIL_FROM`, and `NOTIFICATION_EMAIL` variables. The default recipient is `maramesmaeil353@gmail.com`; if the API key is absent or email delivery fails, the review remains saved and the server logs the notification issue.
+
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
