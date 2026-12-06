@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { communityRatings, dailyReviews } from "../drizzle/schema";
@@ -57,10 +57,10 @@ const communityRouter = router({
   mine: protectedProcedure.input(z.object({ date: reviewDate })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw databaseUnavailable();
-    const rows = await db.select().from(communityRatings).where(
+    const [own] = await db.select().from(communityRatings).where(and(
       eq(communityRatings.reviewerOpenId, ctx.user.openId),
-    );
-    const own = rows.find((row) => row.reviewDate === input.date);
+      eq(communityRatings.reviewDate, input.date),
+    )).limit(1);
     return own ? {
       date: own.reviewDate,
       score: own.score,
