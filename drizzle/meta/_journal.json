@@ -15,6 +15,13 @@
       "when": 1796437394432,
       "tag": "0001_sour_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796600000000,
+      "tag": "0002_community_ratings",
+      "breakpoints": true
     }
   ]
 }
