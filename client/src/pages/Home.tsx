@@ -97,6 +97,9 @@ export default function Home() {
   const ownerAccessQuery = trpc.auth.ownerAccess.useQuery(undefined, { enabled: isSignedIn });
   const isOwner = ownerAccessQuery.data === true;
   const reviewsQuery = trpc.reviews.list.useQuery(undefined, { enabled: isOwner });
+  const communityMineQuery = trpc.community.mine.useQuery({ date: todayKey }, { enabled: isSignedIn });
+  const communityAllQuery = trpc.community.listAll.useQuery(undefined, { enabled: isOwner });
+  const communitySubmitMutation = trpc.community.submit.useMutation();
   const saveReviewMutation = trpc.reviews.save.useMutation();
   const importLocalMutation = trpc.reviews.importLocal.useMutation();
   const localMigrationStarted = useRef(false);
@@ -154,14 +157,20 @@ export default function Home() {
   }, [isOwner, reviewsQuery.isSuccess, reviewsQuery.data, importLocalMutation, utils]);
 
   const todayReview = reviews[todayKey];
-  const canEdit = isOwner && reviewsQuery.isSuccess && !importLocalMutation.isPending;
+  const ownCommunityReview = communityMineQuery.data;
+  const canEdit = isSignedIn && communityMineQuery.isSuccess;
 
   useEffect(() => {
-    if (!reviewsQuery.isSuccess) return;
-    setScore(todayReview?.score ?? 0);
-    setSelectedTraits(todayReview?.traits ?? []);
-    setNote(todayReview?.note ?? "");
-  }, [reviewsQuery.isSuccess, todayReview]);
+    if (isOwner && reviewsQuery.isSuccess) {
+      setScore(todayReview?.score ?? 0);
+      setSelectedTraits(todayReview?.traits ?? []);
+      setNote(todayReview?.note ?? "");
+    } else if (communityMineQuery.isSuccess) {
+      setScore(ownCommunityReview?.score ?? 0);
+      setSelectedTraits(ownCommunityReview?.traits ?? []);
+      setNote(ownCommunityReview?.note ?? "");
+    }
+  }, [isOwner, reviewsQuery.isSuccess, todayReview, communityMineQuery.isSuccess, ownCommunityReview]);
 
   useEffect(() => {
     if (reviewsQuery.isError) setNotice("مش قادرين نوصل لدفتر التقييمات دلوقتي. جرّبي تحديث الصفحة.");
@@ -199,7 +208,21 @@ export default function Home() {
       return;
     }
     if (!isOwner) {
-      setNotice("الحساب الحالي مش مصرح له بالحفظ. ادخلي بحساب Manus المرتبط ببريد المالك.");
+      if (!communityMineQuery.isSuccess) {
+        setNotice("بنتأكد من تقييمك النهارده. حدّثي الصفحة وجرّبي تاني.");
+        return;
+      }
+      if (!score) {
+        setNotice("اختاري رقم من ١ لـ ١٠ الأول.");
+        return;
+      }
+      communitySubmitMutation.mutate({ date: todayKey, score, traits: selectedTraits, note: note.trim() }, {
+        onSuccess: () => {
+          void communityMineQuery.refetch();
+          setNotice("اتحفظ تقييمك بنجاح! شكرًا إنك شاركتي.");
+        },
+        onError: () => setNotice("ماقدرناش نحفظ تقييمك دلوقتي. جرّبي تاني بعد شوية."),
+      });
       return;
     }
     if (reviewsQuery.isError) {
@@ -274,8 +297,8 @@ export default function Home() {
         <div className="review-card">
           <div className="card-topline"><span><CalendarDays size={15} /> تقييم اليوم</span><span className="today-badge"><span /> {authQuery.isPending || (isSignedIn && ownerAccessQuery.isPending) || (isOwner && reviewsQuery.isPending) ? "بيتحمّل" : isOwner ? (todayReview ? "متسجل" : "جديد") : "خاص"}</span></div>
           {!isOwner && <div className="access-note" role="status">
-            <p>{authQuery.isPending || (isSignedIn && ownerAccessQuery.isPending) ? "بنتأكد من حساب صاحب الموقع…" : ownerAccessQuery.isError ? "تعذر التحقق من صلاحية الحساب؛ حدّثي الصفحة." : !isSignedIn ? "التقييمات والسجل لا يظهران للزوار غير المسجلين." : "الحساب الحالي غير مصرح له. ادخلي بحساب Manus المرتبط ببريد المالك."}</p>
-            {!authQuery.isPending && authQuery.data === null && <button className="access-login" type="button" onClick={startLogin}>دخول بحساب Manus</button>}
+            <p>{authQuery.isPending ? "بنتأكد من تسجيل الدخول…" : !isSignedIn ? "سجّلي الدخول بحساب Manus عشان تقدري تقيّمي مرام." : communityMineQuery.isPending ? "بنجهّز تقييم النهارده…" : "كل حساب يقدر يضيف تقييم واحد يوميًا ويعدّله."}</p>
+            {!authQuery.isPending && !isSignedIn && <button className="access-login" type="button" onClick={startLogin}>دخول بحساب Manus</button>}
           </div>}
           <div className="card-question">مرام النهارده كام من عشرة؟</div>
           <div className="rating-grid" role="group" aria-label="اختاري تقييمًا من ١ إلى ١٠" onMouseLeave={() => setHoverScore(0)}>
@@ -324,11 +347,11 @@ export default function Home() {
           />
           <div className="note-footer"><span>{note.length} / 240</span><span>خليها ذكرى لطيفة</span></div>
 
-          <button className="save-button" type="button" onClick={saveReview} disabled={authQuery.isPending || (isSignedIn && ownerAccessQuery.isPending) || (isOwner && !reviewsQuery.isSuccess && !reviewsQuery.isError) || saveReviewMutation.isPending || importLocalMutation.isPending}>
-            <span>{saveReviewMutation.isPending ? "بيتحفظ..." : authQuery.isPending || (isSignedIn && ownerAccessQuery.isPending) ? "بنتأكد من الحساب..." : !isSignedIn ? "دخول Manus مطلوب للحفظ" : !isOwner ? "الحساب الحالي غير مصرح" : reviewsQuery.isError ? "تعذر تحميل الدفتر" : todayReview ? "تحديث تقييم النهارده" : "حفظ تقييم النهارده"}</span>
+          <button className="save-button" type="button" onClick={saveReview} disabled={authQuery.isPending || (isSignedIn && !canEdit) || (isOwner && !reviewsQuery.isSuccess && !reviewsQuery.isError) || saveReviewMutation.isPending || communitySubmitMutation.isPending || importLocalMutation.isPending}>
+            <span>{saveReviewMutation.isPending || communitySubmitMutation.isPending ? "بيتحفظ..." : authQuery.isPending ? "بنتأكد من الحساب..." : !isSignedIn ? "دخول Manus مطلوب للحفظ" : isOwner ? reviewsQuery.isError ? "تعذر تحميل الدفتر" : todayReview ? "تحديث تقييم النهارده" : "حفظ تقييم النهارده" : ownCommunityReview ? "تحديث تقييمك النهارده" : "حفظ تقييمك النهارده"}</span>
             <span className="save-icon"><Check size={17} /></span>
           </button>
-          <div className="privacy-note"><ShieldCheck size={13} /> التقييمات مقصورة على حساب صاحب الموقع؛ إشعار واتساب لسه مش مفعّل.</div>
+          <div className="privacy-note"><ShieldCheck size={13} /> كل حساب مسجل يقدر يقيّم مرة كل يوم؛ مرام بتوصلها رسالة بريد بكل تقييم.</div>
           <div className={`notice ${notice ? "visible" : ""}`} role="status" aria-live="polite">{notice}</div>
         </div>
       </section>
@@ -384,6 +407,15 @@ export default function Home() {
             </div>
           </div>
         )}
+        {isOwner && (communityAllQuery.data?.length ?? 0) > 0 && <div className="community-inbox">
+          <h3>تقييمات الناس لمرام</h3>
+          {(communityAllQuery.data ?? []).map((item) => <article className="community-rating" key={item.id}>
+            <div><strong>{item.reviewerName}</strong><small>{formatDate(item.date)} · {new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit" }).format(new Date(item.createdAt))}</small></div>
+            <b>{item.score} / 10</b>
+            {item.traits.length > 0 && <p>{item.traits.join(" · ")}</p>}
+            {item.note && <blockquote>“{item.note}”</blockquote>}
+          </article>)}
+        </div>}
         {isOwner && history.length > 0 && <div className="history-bottom"><span><ShieldCheck size={15} /> السجل محفوظ في قاعدة بيانات الموقع</span></div>}
       </section>
 
